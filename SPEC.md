@@ -1,126 +1,152 @@
-# SPEC — Phase 4: 코드 위생(ruff 0건), 성능 보고 최종본, 배포 점검
+# SPEC — 「최종 발표」 5쪽 대시보드 (2번 발표)
 
-- 작성: Claude(총감독), 2026-11-27
-- 계획: `docs/plans/streamlit_ux_master_plan.md` 6장 Phase 4, 7장 체크리스트. 앞 단계 명세는 git 기록에 있다(3A `ec608ec`, 3B `560c8ea`).
-- 브랜치: `feat/phase-4` (Claude가 만들어 둠). Cursor는 Claude가 따로 만든 작업 폴더에서 작업한다.
-- **작업 방식: Cursor는 코드만 쓴다.** 터미널 명령(python, pytest, ruff, git, pip, curl)을 실행하지 않는다. 계산·테스트·커밋은 Claude가 한다.
-- 목표:
-  1. `ruff check questions`를 0건으로 만든다. 계산 결과는 **한 글자도 바뀌면 안 된다.**
-  2. `reports/perf.md` 최종본을 만든다. 체험 3종 반응과 피크 메모리를 넣는다.
-  3. Streamlit Community Cloud 배포 준비를 자동 테스트로 묶는다.
-- 실제 배포(share.streamlit.io 로그인과 앱 만들기)는 사용자 계정이 필요하다. Claude가 준비 상태를 확인한 뒤 사용자에게 절차를 안내한다.
+- 작성: Claude(총감독), 2026-11-30. 앞 단계 명세(Phase 4)는 git 기록에 있다(`a1de346`).
+- 계획: `docs/final_dashboard_plan.md`. 브랜치: `feat/final-talk`(Claude가 만들어 둠). 작업 폴더: `G:\내 드라이브\newyork`.
+- **Cursor는 파일만 쓴다.** 터미널 명령(python, pytest, ruff, git, pip, streamlit)을 실행하지 않는다. 실행·테스트·브라우저 확인·커밋은 Claude가 한다.
+- 목표: 질문 앱에 「최종 발표」 메뉴 묶음(5쪽)을 더한다. 발표 화면으로 쓸 만큼 **화려하고 완성도 높게**, 하지만 숫자는 한 글자도 지어내지 않는다.
 
-## 현재 상태 (Claude, 2026-11-27 확인)
+## 0. 꼭 지킬 것
 
-- `ruff check questions`: 46건, 모두 `calc/part01~10.py`에 있다.
-  - E501(150자 초과) 36건, F401(안 쓰는 import) 6건, E741(`l` 변수) 2건, F541 1건, E731(lambda 대입) 1건
-  - 새로 만든 `elections.py`, `joined.py`, `labs.py`, `fetch_ext.py`, `components/`, `tests/`는 이미 0건이다.
-- 앱이 import하는 외부 패키지는 `streamlit`, `pandas`, `altair`뿐이다. `questions/requirements.txt`와 일치한다.
-- 앱 자료(`data/`, `content/`, `meta/`)는 약 4MB이고, 모두 git에 들어 있다(`.gitignore`에 걸리지 않음).
-- 이 PC에는 Python 3.14만 있다. `ruff.toml`의 `target-version = "py311"`로 3.11 문법만 쓰는지 본다.
+1. **숫자·문장은 `questions/content/final_talk.toml`과 `questions/data/final/`에서만 읽는다.** 페이지 코드에 숫자나 해설 문장을 새로 쓰지 않는다(축 이름, 범례, 짧은 UI 문구는 예외). toml 문장은 마크다운이다(`**굵게**`).
+2. **import는 `streamlit`, `pandas`, `altair`와 표준 라이브러리만.** plotly·folium·pydeck·geopandas 금지(`questions/tests/test_deploy.py`가 막는다). 지도는 altair `mark_geoshape`로 그린다.
+3. 절대 경로 금지. 경로는 `Path(__file__)` 기준. 파일 이름에 `parquet` 같은 글자를 쓰지 않는다(test_deploy가 문자열을 검사한다).
+4. 기존 질문 앱 화면·숫자·테스트는 바꾸지 않는다. `questions/app.py`는 내비게이션만 고친다.
+5. 첫 렌더링 2초 이내. 자료 읽기는 `@st.cache_data`.
+6. 한국어 화면. 「~다」 체. 가상 자료 없음.
 
-## 파일 담당
+## 1. 파일 담당
 
 | 파일 | 담당 | 작업 |
 |---|---|---|
-| `SPEC.md`, `CLAUDE.md`, `.cursorrules`, `docs/`, `questions/README.md` | Claude | Cursor는 고치지 않음 |
-| `questions/calc/part01.py` ~ `part10.py` | Cursor | ruff 오류만 고친다 (1장) |
-| `questions/tools/benchmark_app.py` | Cursor | DiD 체험·체험실 페이지 측정 추가 (2장) |
-| `questions/tests/test_deploy.py` | Cursor | 신규 (3장) |
-| `questions/reports/perf.md` | Claude | 벤치마크 실행 결과 + 배포 점검 절 |
-| `questions/data/*.json` | Claude | 1장 검증용으로 다시 만들되, 결과가 같으면 커밋하지 않는다 |
+| `SPEC.md`, `docs/`, `questions/content/final_talk.toml`, `questions/data/final/**`, `questions/replicate/build_final_data.py` | Claude | Cursor는 읽기만 |
+| `questions/components/final_ui.py` | Cursor | 신규: 공통 디자인·차트 도우미 (2장) |
+| `questions/app_pages/final_1.py` ~ `final_5.py` | Cursor | 신규: 5쪽 (3장) |
+| `questions/app.py` | Cursor | 내비게이션을 묶음으로 (4장) |
+| `questions/tests/test_final.py` | Cursor | 신규: 렌더링·숫자 테스트 (5장) |
 | 그 밖의 모든 파일 | 없음 | 고치지 않음 |
 
-## 1. `calc/part01.py` ~ `part10.py` — ruff 0건, 동작은 그대로
-
-규칙:
-- **E501:** 긴 문자열은 괄호 안 **암묵적 문자열 이어 붙이기**로 나눈다(`"앞부분 " "뒷부분"`). 글자, 공백, 문장 부호는 하나도 바꾸지 않는다. 이어 붙인 결과가 원래 문자열과 **정확히 같아야** 한다. 긴 식은 중간 변수로 나누거나 줄을 바꾼다.
-- **F401:** 안 쓰는 import를 지운다. 단, 지우기 전에 그 이름을 **다른 모듈이 이 part 모듈에서 가져다 쓰는지** 저장소 전체에서 찾아본다(`from part07 import HPD_KO, has_bbl`, `from part10 import WEATHER, flood` 같은 경우가 있다). 쓰이면 지우지 말고 `# noqa: F401`과 이유를 단다.
-- **E741:** `l`을 뜻 있는 이름으로 바꾼다(예: `lisa`, `label`). 그 함수 안의 모든 사용처를 함께 바꾼다.
-- **E731:** `name = lambda ...`를 같은 이름의 `def`로 바꾼다. 인자와 반환값은 그대로 둔다.
-- **F541:** 자리표시자 없는 f-string의 `f`만 지운다.
-- `# noqa`로 덮는 것은 F401(다른 모듈이 쓰는 경우)에만 허용한다. E501을 `noqa`로 덮지 않는다.
-- 계산 순서, 열 이름, 반올림, 문구는 바꾸지 않는다. 리팩터링하지 않는다.
-
-Claude 검증:
-1. 고치기 전에 커밋된 `data/q001~q100.json`을 따로 보관한다.
-2. 고친 뒤 작업 폴더에서 `part01~10.py`를 모두 다시 돌린다.
-3. 새 JSON과 보관본을 `computed_at`을 뺀 내용으로 비교한다. 100개 모두 같아야 한다.
-4. 다른 파일이 있으면, 고치기 전 코드로도 다시 돌려 원래부터 달랐는지 가린다. 고친 코드 때문이면 Cursor가 되돌린다.
-
-## 2. `tools/benchmark_app.py` — 측정 추가
-
-- `measure_labs()`에 DiD 체험을 더한다. 15번 질문 페이지에서 키 `q15_pre`, `q15_post`, `q15_naive`를 쓴다(키 이름은 `components/labs.py`의 `f"{key}_pre"` 규칙을 따른다).
-  - `"이중차분"`, `"앞 기간 → 2022"`: pre를 `"2022"`로 바꾼 뒤 `run()` 한 번
-  - `"이중차분"`, `"뒤 기간 → 2023"`: post를 `"2023"`으로 바꾼 뒤 `run()` 한 번
-  - `"이중차분"`, `"전후만 비교 켜기"`: toggle을 `True`로 바꾼 뒤 `run()` 한 번
-  - select_slider와 toggle을 키로 찾는 도우미를 `_slider`와 같은 꼴로 만든다(`_select_slider`, `_toggle`).
-- 체험실 페이지 렌더링을 더한다: 목차 실행 → `switch_page("app_pages/labs.py")` → `run()` 한 번의 시간과 예외 수. 보고서 요약 표에 `| 체험실 페이지 렌더링 | x.xx초 | 2초 이내 |` 한 줄을 넣는다.
-- 결합 결과가 있는 문항(`data/joined/`에 파일이 있는 번호)의 렌더링 최대값을 요약 표에 한 줄 넣는다: `| 결합 결과 문항 렌더링 최대 | x.xx초 (n개) | 2초 이내 |`.
-- 피크 메모리: 지금처럼 측정 중 `rss_mb()` 최대값을 쓴다. 체험 측정과 체험실 페이지 측정 중 RSS도 최대값에 넣는다.
-- 보고서 맨 끝에 `## 배포 점검` 절 자리를 둔다: `"(Claude가 배포 점검 뒤 채운다)"` 한 줄만. Claude가 실행 뒤 손으로 채운다.
-- 나머지 출력 형식은 그대로 둔다.
-
-## 3. `tests/test_deploy.py` — 배포 준비 테스트 (신규)
-
-앱이 Streamlit Cloud(리눅스, 원본 자료 없음)에서 돌 수 있는지 정적으로 본다. 외부 파일이나 네트워크를 쓰지 않는다.
+## 2. `questions/components/final_ui.py` — 디자인 시스템
 
 ```python
-QDIR = Path(__file__).resolve().parents[1]
-APP_FILES = [QDIR / "app.py", QDIR / "qlib.py", QDIR / "state.py",
-             *sorted((QDIR / "components").glob("*.py")), *sorted((QDIR / "app_pages").glob("*.py"))]
-LOCAL = {"qlib", "state", "components", "app_pages"}
-ALLOWED = {"streamlit", "pandas", "altair"}
+FDIR: Path            # questions/data/final
+CONTENT: dict         # final_talk.toml 전체 (tomllib, 캐시)
+PALETTE = {"navy": "#13294b", "blue": "#2457a7", "sky": "#4f8fd8", "teal": "#1f9e89",
+           "orange": "#e07b39", "rose": "#c94f6d", "violet": "#8e5cc4", "gray": "#6b7a8f", "ink": "#263445"}
+QUARTILE_COLORS = ["#0b3c8c", "#2f6fd0", "#7fa9e6", "#c5d7f2"]   # Q1(저소득)가 가장 진하다
+
+def content() -> dict                       # toml 읽기(cache_data, mtime 키)
+def load_csv(name: str) -> pd.DataFrame     # FDIR/name, cache_data
+def load_geojson(name: str) -> dict         # FDIR/name, cache_data
+def inject_css() -> None                    # 페이지마다 한 번. st.html("<style>…</style>")
+def hero(step: str, nav: str, title: str, lead: str) -> None
+def step_progress(current: int) -> None     # 01~05 진행 막대(현재 쪽 강조, 각 칸은 st.page_link)
+def stat_card(label: str, value: str, text: str = "", tone: str = "blue", source: str = "", url: str = "") -> None
+def paper_card(p: dict) -> None             # 1쪽 논문 카드
+def callout(text: str, kind: str = "twist") -> None   # twist(주황), note(회색), key(파랑)
+def section(title: str, text: str = "") -> None
+def compare_table(header: list[str], rows: list[list[str]]) -> None   # HTML 표, 줄무늬
+def chip_row(words: list[str], highlight: set[str] = frozenset()) -> None
+def pager(prev_page: str | None, next_page: str | None) -> None       # 아래쪽 이전/다음 st.page_link
+def alt_theme() -> None                     # alt.themes 등록·사용: 글꼴 크기, 축 색, 격자 옅게, 배경 투명
 ```
 
-- `test_app_imports_allowed`: `APP_FILES`를 `ast`로 읽어 최상위 패키지 이름을 모은다(`import x.y` → `x`, `from x.y import z` → `x`, 상대 import는 건너뜀).
-  - 모은 이름 중 `sys.stdlib_module_names`에도, `LOCAL`에도 없는 이름은 모두 `ALLOWED` 안에 있어야 한다.
-  - 함수 안의 import도 포함한다(`ast.walk`).
-- `test_requirements_cover_imports`: `requirements.txt`에서 주석·빈 줄을 뺀 패키지 이름(`>=` 앞부분, 소문자)이 `ALLOWED`와 정확히 같다.
-- `test_no_absolute_paths`: `APP_FILES`와 `content/*.toml`, `meta/*` 텍스트에 다음이 없어야 한다.
-  - 드라이브 경로(정규식 `[A-Za-z]:[\\/]`)
-  - `/Users/`, `/home/`
-  - 단, URL(`https?://` 뒤)은 제외한다. 줄 단위로 URL을 먼저 지운 뒤 검사한다.
-- `test_app_does_not_read_raw`: `APP_FILES` 텍스트에 `parquet`, `NY311_RAW`, `NY311_EXT`, `geopandas`, `D:/ny311`이 없어야 한다.
-- `test_data_files_exact_case`: `meta/questions.json`의 문항 id마다 확인한다. 리눅스는 대소문자를 가리므로, `Path.exists`가 아니라 `os.listdir`로 얻은 실제 이름 집합으로 본다.
-  - `content/q{id:03d}.toml`과 `data/q{id:03d}.json`이 그 이름 그대로 있어야 한다.
-  - `data/joined/`과 `data/labs/`의 파일 이름도 코드에서 부르는 이름(`small_denominator.json`, `did_containerization.json`)과 정확히 같아야 한다.
-- `test_app_data_size`: `data/`, `content/`, `meta/` 합계가 20MB 이하다.
-- `test_streamlit_config`: 저장소 루트 `.streamlit/config.toml`이 `tomllib`로 읽히고, `[browser] gatherUsageStats = false`가 있다. `.streamlit/secrets.toml`은 없다.
+디자인 지침:
+- **hero**: 전폭 배너. 남색→파랑→청록 대각 그라데이션(`linear-gradient(120deg, navy, blue 55%, teal)`), 흰 글씨, 둥근 모서리 18px, 왼쪽 위에 큰 반투명 숫자(`step`, 64px), 그 옆 작은 대문자 라벨(`nav`), 제목 30~34px 굵게, `lead`는 17px(마크다운 굵게는 `<strong>`로 바꿔 넣는다. 간단한 `**…**` → `<strong>` 치환 함수를 둔다).
+- **카드**: 흰 바탕, 둥근 14px, 옅은 그림자, 위쪽 4px 색 띠(tone), hover 시 살짝 떠오름(`transform: translateY(-2px)`). 큰 숫자는 34~40px 굵게, tone 색.
+- **callout twist**: 주황 왼쪽 띠 + 옅은 주황 배경, 앞에 「반전」 배지.
+- **step_progress**: 5칸 가로 막대. 지난 칸 파랑, 현재 칸 진한 남색+굵게, 남은 칸 회색. 칸 이름은 toml `[pN].nav`.
+- 반응형: 카드 묶음은 `st.columns`로. 좁은 화면에서도 글이 잘리지 않게 `word-break: keep-all`.
+- 모든 HTML 문자열에 들어가는 toml 문장은 `html.escape` 뒤에 굵게 치환만 적용한다(링크는 `<a href>`로 따로).
+- 차트: altair, 높이 280~360, 툴팁 필수, 제목은 차트 안이 아니라 `section()`으로.
 
-## 완료 조건 (Claude가 확인)
+## 3. 페이지 (각 페이지 시작: `inject_css(); alt_theme(); hero(...); step_progress(n)`, 끝: `pager(...)`)
 
-1. `py -3 -m ruff check questions` → 0건(`All checks passed!`).
-2. 1장 검증: `data/q001~q100.json` 100개가 `computed_at`을 빼고 모두 같다.
-3. `py -3 -m pytest questions/tests -q --runslow` → 모두 통과. 기준 수치도 그대로여야 한다.
-4. `py -3 questions/tools/benchmark_app.py --labs --out questions/reports/perf.md` → 모든 문항 2초 이내, 체험 3종 0.5초 이내, 피크 RSS 500MB 이하.
-5. 깨끗한 가상 환경 점검(Claude):
-   - `py -3 -m venv` 새 환경에 `questions/requirements.txt`만 설치한다.
-   - `streamlit run questions/app.py --server.headless true`를 띄운다.
-   - `/_stcore/health`가 `ok`를 돌려주는지 본다.
-   - 브라우저로 목차, 1·17·95·97번, 체험실을 연다.
-6. `perf.md`의 "배포 점검" 절을 채운다: 깨끗한 환경 결과, Python 버전 권장, 배포할 브랜치, 사용자가 할 단계.
+### `final_1.py` — 논문으로 본 311 (`[p1]`)
+1. 훅 띠: `p1.hooks` 3개를 `stat_card`로 한 줄(출처 작게, 링크).
+2. 「311만 볼 때의 문제 → 연구자의 해법」 안내 한 줄(`section`).
+3. 논문 카드: `p1.papers`에서 `minor`가 아닌 5개를 3열·2열 격자로, `minor=true`(BayFlood)는 마지막에 작게.
+   - `paper_card`: 맨 위 작은 「문제」 태그(`problem`), 제목(`title`, 22px), `who`·`venue`(회색), 큰 숫자(`number`)+라벨, 그 아래 세 줄 「어떻게 풀었나 / 무엇을 찾았나 / 남은 한계」(`how`, `found`, `limit`, 아이콘과 함께), 원문 링크(`url`이 비면 생략).
+   - 감사관 카드의 `limit`에는 「→ 2쪽」이 있다. 이 카드만 테두리를 주황으로 강조.
+4. `p1.bridge`를 큰 글씨 key callout으로.
+5. `p1.quiz`는 `st.expander(title)` 안에 목록.
 
-## 배포 때 사용자가 할 일 (Claude가 마지막에 안내)
-1. share.streamlit.io에 GitHub 계정으로 로그인한다.
-2. Create app을 고르고 다음을 지정한다.
-   - 저장소 `blueday-gif/newuyork-aoc`
-   - 브랜치: Claude가 권하는 브랜치
-   - 메인 파일 `questions/app.py`
-   - Advanced settings의 Python 버전: 3.12 또는 3.13
-3. Deploy를 누르고 주소를 Claude에게 알려 준다. Claude가 그 주소로 확인한다.
+### `final_2.py` — 외국 데이터 재현 (`[p2]`)
+`st.tabs([p2.heat.tab, p2.noise.tab])`
 
----
+난방 탭:
+- 자료 설명(`heat.data`) 작게.
+- 숫자 카드 4개: 「7시즌 내내 만성」 = heat_chronic.csv의 947과 1,121(→ "947곳", 보조 "1,121곳 중 84.5%"), 「감사관(2017~24)」 "901곳"(보조 "1,283곳 중 70%"), 「목록이 짚은 신고일」 heat_seasons의 list_share_days 최소~최대를 %로("18.7~21.5%"), 「무작위 대비」 times_random 최소~최대("5.1~8.7배"). **값은 CSV에서 계산해 포맷한다.**
+- ① `chronic_title/text` + 차트: 두 묶음 막대(우리 1,121→947, 감사관 1,283→901). 감사관 값은 toml에 없으니 heat_chronic.csv 마지막 행 문자열을 화면 문구로만 쓰고, 막대 값 1283·901은 상수 `COMPTROLLER = (1283, 901)`로 두고 주석에 출처 URL(p1 감사관 카드)을 단다.
+- ② `list_title/text` + 차트: 시즌별 묶음 막대(목록 / 세대 수 많은 순 / 무작위), 값은 `*_share_days`. 위에 `st.segmented_control`로 「신고일 / 위반」 전환(`*_share_violations`). 막대 위 % 라벨. `list_note`는 note callout.
+- ③ `rtm_title/text` + 차트: 해마다 두 집단(heat_rtm.group)의 `change`(%)를 나란히 막대, 0 기준선, 음수는 아래로. 2020은 옅게 표시하고 툴팁에 「팬데믹 첫 겨울」. 추가로 기울기 차트(before_days → after_days, 집단별 색) 하나.
+- `rtm_caveat` note callout, `punchline` twist callout(크게).
 
-## Cursor CLI 실행 프롬프트 (Claude가 헤드리스로 실행)
+소음 탭:
+- 자료 설명(`noise.data`).
+- ① `growth_title/text` + 차트: ramphal_growth.csv의 Q1·Q4 증가율(우리)과 논문(Q1 103, Q4 50; 상수 `PAPER_GROWTH`, 출처 p1 Ramphal 카드)을 나란히 막대.
+- ② `gap_title/text` + 차트 두 개:
+  - 분위별 7월 10만 명당 선(ramphal_july_by_year.csv, 색 QUARTILE_COLORS, 2020에 세로 규칙선+라벨 「팬데믹」, 2014에 점선+라벨 「311 체계 변경」).
+  - 격차 선(ramphal_gap_by_year.csv): 점과 값 라벨(2010, 2019, 2020, 2026만 라벨), 1배 기준선.
+- `caveat` note, `more` + `st.page_link("app_pages/talks.py", ...)`.
 
-```text
-작업 폴더는 Claude가 알려 주는 git worktree다. 그 폴더 안의 파일만 읽고 고쳐.
-저장소 루트의 SPEC.md(Phase 4)와 .cursorrules를 먼저 읽어 줘.
-코드만 작성해. 터미널 명령(python, py, pytest, ruff, pip, git, curl)은 하나도 실행하지 마. 계산·테스트·커밋은 Claude가 한다.
-SPEC.md "파일 담당" 표에서 Cursor 담당인 파일만 고쳐. 순서:
-1) calc/part01.py ~ part10.py의 ruff 오류 46건(SPEC 1장 규칙. 문자열은 나눠도 결과가 정확히 같아야 하고, 계산은 바꾸지 마)
-2) tools/benchmark_app.py 측정 추가  3) tests/test_deploy.py 신규
-ruff 오류 위치는 아래 목록이다(Claude가 실행한 결과).
-끝나면 바꾼 파일 목록과, noqa를 단 곳과 이유, 확신이 없는 부분을 정리해서 알려 줘.
+### `final_3.py` — 한국 데이터의 장벽 (`[p3]`)
+- 「앞선 것」: `p3.strengths` 3개 stat_card(tone teal, 링크).
+- 「막힌 것」: `p3.barriers` 3개 카드(tone rose, 번호가 제목에 있다).
+- 서울판 Ramphal 차트: seoul_noise_growth.csv에서 item 3개 × group 4개의 `growth_pct` 묶음 막대(색 QUARTILE_COLORS, x축 item). 옆에 seoul_noise_total.csv의 `construction_share` 선(2016~2025, 75~85%, % 축).
+- `p3.floor`: korea_floor_noise.csv 막대(연도, 2020 막대 주황 강조, 값 라벨, 2013~2015 없음은 그대로 비움), 아래 `note` 작게(출처 열은 툴팁).
+- 비교표: `compare_table(["", "뉴욕 311", "한국"], p3.compare.rows)`.
+
+### `final_4.py` — 강동구 (`[p4]`)
+- 논문 인용 상자(`paper`, `paper_url`)와 `data_note`(note callout, 굵게).
+- 5단계: `steps`를 가로 5칸 「단계 카드」(번호 원, 이름, 설명).
+- 퍼널: `funnel_title/text` + gangdong/funnel.csv 가로 막대, **로그 축**, 막대 끝에 `count`와 `share`(%) 라벨, 「주소 결합」 막대 주황 강조.
+- 키워드: gangdong/paper_keywords.csv에서 Table 2(서울 전체)·Table 4(고덕·강일) 두 가로 막대(실제 빈도), 「명칭」 막대 주황. 축 이름 「원문 빈도」.
+- 토픽: `topic_title/text` + gangdong/paper_topics.csv의 Table 5 네 토픽을 카드로(라벨 + chip_row(keywords), 1번 토픽 강조). Table 3 다섯 토픽은 expander.
+- 지도: `map_title/text` + altair 지도
+  - 행정동 `gangdong/dong.geojson`(속성 `adm_nm`): 고덕1동·고덕2동·강일동은 파랑 채움, 나머지 옅은 회색, 흰 테두리, 툴팁 adm_nm.
+  - 망월천 `gangdong/mangwolcheon.geojson`: 굵은 하늘색 선.
+  - 시설 `gangdong/facilities.csv`: 점(category별 색·모양), `layer == "riverpark"`는 큰 주황 별 + 텍스트 라벨, 툴팁 name·category·note.
+  - `project(type="mercator")`, 높이 460.
+  - `map_note` 작게.
+- 대비: `contrast_title` + `compare_table(["", "한국 민원", "뉴욕 311"], contrast)`.
+- 평가 상자: `st.expander(p4.review.title, expanded=False)` 안에 목적 / 한계(목록) / 의의(목록) / 판단(key callout) / note.
+
+### `final_5.py` — 제안과 맺음 (`[p5]`)
+- 제안 3개 카드(아이콘, 제목, 글, 아래 작은 「근거: link」).
+- 맺음 세 문장: 큰 번호(1·2·3)와 함께 세로로, 첫 문장 앞에 「결론」 라벨.
+- `reflection`: 인용 스타일 상자.
+- 출처: `p5.sources` 그룹별 목록(링크).
+- pager는 다음 쪽 없이 「처음으로」(final_1).
+
+## 4. `questions/app.py`
+
+```python
+pages = {
+    "질문 앱": [ ...기존 5개 그대로... ],
+    "최종 발표": [
+        st.Page("app_pages/final_1.py", title="① 논문으로 본 311", icon=":material/menu_book:", url_path="final-1"),
+        st.Page("app_pages/final_2.py", title="② 외국 데이터 재현", icon=":material/replay:", url_path="final-2"),
+        st.Page("app_pages/final_3.py", title="③ 한국 데이터의 장벽", icon=":material/block:", url_path="final-3"),
+        st.Page("app_pages/final_4.py", title="④ 강동구: 글과 위치", icon=":material/map:", url_path="final-4"),
+        st.Page("app_pages/final_5.py", title="⑤ 제안과 맺음", icon=":material/flag:", url_path="final-5"),
+    ],
+}
 ```
+기존 페이지의 제목·아이콘·url_path·default는 그대로 둔다.
+
+## 5. `questions/tests/test_final.py`
+
+- 5쪽 각각 `AppTest.from_file(app.py)` → `switch_page("app_pages/final_N.py")` → `run()` → `not at.exception`.
+- 자료 대조(파일만 읽음):
+  - `gangdong/funnel.csv` count = [82941, 50985, 14995, 1503, 21]
+  - `gangdong/paper_keywords.csv`: Table 2 「공사」 23416, Table 4 「명칭」 1127
+  - `heat_chronic.csv`: 1121, 947
+  - `heat_seasons.csv` 6행, `list_share_days` 모두 0.18 이상 0.22 이하
+  - `ramphal_gap_by_year.csv` 2010 = 1.40, 2019 = 2.36, 2020 = 3.05
+  - `seoul_noise_growth.csv`: 소음진동 민원 Q1 12.7, Q4 27.5
+- `final_talk.toml`: p1.papers 6개, 각 카드에 필수 키(problem, title, who, how, found, limit, number) 있음.
+- 2쪽 렌더링 뒤 화면 metric 중 값이 「947곳」인 것이 있다.
+
+## 6. 끝낼 때
+
+마지막에 바꾼 파일 목록과, 명세와 다르게 한 점(있다면 이유)을 짧게 남긴다.

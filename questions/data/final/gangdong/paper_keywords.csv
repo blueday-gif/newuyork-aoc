@@ -1,0 +1,15 @@
+table,scope,rank,keyword,keyword_en,count
+Table 2,"서울시 전체 민원(50,985건)",1,공사,Construction,23416
+Table 2,"서울시 전체 민원(50,985건)",2,입주,Occupancy,20269
+Table 2,"서울시 전체 민원(50,985건)",3,신청,Application,20200
+Table 2,"서울시 전체 민원(50,985건)",4,주택,Housing,17835
+Table 2,"서울시 전체 민원(50,985건)",5,단지,Complex,16902
+Table 2,"서울시 전체 민원(50,985건)",6,아파트,Apartment,15662
+Table 2,"서울시 전체 민원(50,985건)",7,소득,Income,14901
+Table 2,"서울시 전체 민원(50,985건)",8,확인,Verification,14299
+Table 4,"고덕·강일 민원(1,521건)",1,아파트,Apartment,1669
+Table 4,"고덕·강일 민원(1,521건)",2,입주,Move-in,1601
+Table 4,"고덕·강일 민원(1,521건)",3,단지,Complex,1591
+Table 4,"고덕·강일 민원(1,521건)",4,명칭,Name,1127
+Table 4,"고덕·강일 민원(1,521건)",5,공사,Construction,949
+Table 4,"고덕·강일 민원(1,521건)",6,민원,Civil complaints,781
