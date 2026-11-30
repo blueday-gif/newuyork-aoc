@@ -15,6 +15,7 @@ pages = {
         st.Page("app_pages/concepts.py", title="개념 사전", icon=":material/menu_book:", url_path="concepts"),
         st.Page("app_pages/labs.py", title="체험실", icon=":material/science:", url_path="labs"),
         st.Page("app_pages/talks.py", title="발표후보", icon=":material/co_present:", url_path="talks"),
+        st.Page("app_pages/heat.py", title="난방 민원·열 센서", icon=":material/thermostat:", url_path="heat"),
     ],
     "최종 발표": [
         st.Page("app_pages/final_1.py", title="① 논문으로 본 311", icon=":material/menu_book:", url_path="final-1"),

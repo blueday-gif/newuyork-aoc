@@ -11,7 +11,6 @@ Data sources: NYC Open Data (HPD Socrata APIs)
 """
 
 import json
-import os
 import time
 import urllib.parse
 import urllib.request
@@ -299,9 +298,14 @@ def main():
     panel_sorted = panel.sort_values(["building_id", "season"]).copy()
     panel_sorted["next_complaints"] = panel_sorted.groupby("building_id")["complaint_cnt"].shift(-1)
 
+    PERIODS = [
+        ("2017-2020 (t->t+1)", [2017, 2018, 2019, 2020]),
+        ("2021-2022 (t->t+1)", [2021, 2022]),
+        ("All 2017-2022", [2017, 2018, 2019, 2020, 2021, 2022]),
+    ]
     int_results = []
     for col, name in [("viol_cnt", "Violations"), ("lit_cnt", "Litigation"), ("erp_cnt", "ERP (OMO+HWO)")]:
-        for period_name, seasons_list in [("2017-2020 (t->t+1)", [2017, 2018, 2019, 2020]), ("2021-2022 (t->t+1)", [2021, 2022]), ("All 2017-2022", [2017, 2018, 2019, 2020, 2021, 2022])]:
+        for period_name, seasons_list in PERIODS:
             sub = panel_sorted[(panel_sorted["season"].isin(seasons_list)) & (panel_sorted[col] > 0) & (panel_sorted["next_complaints"].notna())]
             mean_t = sub["complaint_cnt"].mean()
             mean_next = sub["next_complaints"].mean()
@@ -309,7 +313,11 @@ def main():
             med_next = sub["next_complaints"].median()
             pct_mean = (mean_next - mean_t) / mean_t * 100
             pct_med = (med_next - med_t) / med_t * 100 if med_t > 0 else np.nan
-            print(f"  {name:15s} | {period_name:18s} | n={len(sub):6,d} | mean: {mean_t:5.1f} -> {mean_next:5.1f} ({pct_mean:+5.1f}%) | med: {med_t:4.1f} -> {med_next:4.1f} ({pct_med:+5.1f}%)")
+            print(
+                f"  {name:15s} | {period_name:18s} | n={len(sub):6,d} | "
+                f"mean: {mean_t:5.1f} -> {mean_next:5.1f} ({pct_mean:+5.1f}%) | "
+                f"med: {med_t:4.1f} -> {med_next:4.1f} ({pct_med:+5.1f}%)"
+            )
             int_results.append({
                 "intervention": name, "period": period_name, "n_bldg_seasons": len(sub),
                 "mean_before": round(mean_t, 2), "mean_after": round(mean_next, 2), "mean_change_pct": round(pct_mean, 1),

@@ -183,3 +183,19 @@ def test_joined_section():
     assert not at1.exception
     titles1 = [s.value for s in at1.main.subheader]
     assert "결합 결과" not in titles1
+
+
+def test_heat_page():
+    """난방 민원·열 센서 재현 쪽: 2023 전환율, DiD 순효과, 2017~2021 평균 민원."""
+    at = AppTest.from_file(str(APP), default_timeout=120)
+    at.run()
+    at.switch_page("app_pages/heat.py")
+    at.run()
+    assert not at.exception
+    assert _metric(at, "2023 전환율(위반 ÷ 민원)").value == "4.45%"
+    assert _metric(at, "2017–2021 평균 민원").value == "175,235건"
+    assert _metric(at, "2022–2023 평균 민원").value == "205,543건"
+    assert len(at.dataframe) >= 3
+    text = " ".join(m.value for m in at.main.markdown)
+    assert "**903곳**(70.7%)" in text
+    assert "**134곳**(14.8%)" in text
