@@ -1,0 +1,10 @@
+intervention,period,n_bldg_seasons,mean_before,mean_after,mean_change_pct,median_before,median_after
+Violations,2017-2020 (t->t+1),11423,13.23,8.08,-38.9,6.0,1.0
+Violations,2021-2022 (t->t+1),7399,16.17,10.99,-32.1,6.0,2.0
+Violations,All 2017-2022,18822,14.38,9.22,-35.9,6.0,1.0
+Litigation,2017-2020 (t->t+1),8667,15.62,9.52,-39.0,7.0,2.0
+Litigation,2021-2022 (t->t+1),2979,26.53,18.14,-31.6,12.0,4.0
+Litigation,All 2017-2022,11646,18.41,11.73,-36.3,8.0,2.0
+ERP (OMO+HWO),2017-2020 (t->t+1),1242,14.0,8.72,-37.7,5.0,1.0
+ERP (OMO+HWO),2021-2022 (t->t+1),522,13.5,6.89,-48.9,6.0,1.0
+ERP (OMO+HWO),All 2017-2022,1764,13.85,8.18,-40.9,5.0,1.0
